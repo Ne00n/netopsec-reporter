@@ -74,7 +74,7 @@ for report in toReport:
 #save reports
 with open(f"{src}/reports.json", 'w') as f: json.dump(toSend, f)
 #cleanup whitelist
-for src,expire in list(whitelist):
+for src,expire in list(whitelist.items()):
     if int(time.time()) > expire: del whitelist[src]
 #save whitelist
 with open(f"{src}/whitelist.json", 'w') as f: json.dump(whitelist, f)
