@@ -11,6 +11,10 @@ if not os.path.isfile(f"{src}/whitelist.json"):
     with open(f"{src}/whitelist.json", 'w') as f: json.dump({}, f)
 else:
     with open(f"{src}/whitelist.json") as handle: whitelist =  json.loads(handle.read())
+#load reports
+toReport = {}
+if not os.path.isfile(f"{src}/reports.json"):
+    with open(f"{src}/reports.json") as handle: toReport =  json.loads(handle.read())
 #pull interface
 with open("/etc/pmacct/pmacctd.conf", 'r') as file: pmacct = file.read()
 interface = re.findall(f"pcap_interface: (.*)\n",pmacct, re.MULTILINE)[0].rstrip()
@@ -29,7 +33,7 @@ for line in out.splitlines():
     proto, local = f[0], f[4]
     usedPorts.append(int(local.rsplit(":", 1)[1]))
 
-alreadyReported, toReport = [], []
+alreadyReported, toSend = [], []
 with open(f"{src}/ports.json") as f:
     for line in f:
         line = line.strip()
@@ -51,7 +55,7 @@ with open(f"{src}/ports.json") as f:
         #if we already reported anything in this subnet, ignore it
         if str(subnet) in alreadyReported: continue
         #report
-        toReport.append(line)
+        toSend.append(line)
         alreadyReported.append(subnet)
 
 #go through reports
@@ -67,6 +71,8 @@ for report in toReport:
     except (ValueError, urllib.error.URLError) as e:
         print(f"Failed to report {report!r}: {e}")
 
+#save reports
+with open(f"{src}/reports.json", 'w') as f: json.dump(toSend, f)
 #cleanup whitelist
 for src,expire in list(whitelist):
     if int(time.time()) > expire: del whitelist[src]
