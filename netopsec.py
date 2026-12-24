@@ -2,9 +2,15 @@
 import ipaddress, json, os, re, urllib.request, subprocess, urllib.error
 
 #setup
-src = "/var/lib/pmacct/ports.json"
+src = "/var/lib/pmacct/"
 endpoint = "https://report.opsec.wang"
 token = os.environ.get("netopsec_token", "changeTokenHere")
+#load whitelist
+if not os.path.isfile(f"{src}/whitelist.json"):
+    whitelist = {}
+    with open(f"{src}/whitelist.json", 'w') as f: json.dump({}, f)
+else:
+    with open(f"{src}/whitelist.json") as handle: whitelist =  json.loads(handle.read())
 #pull interface
 with open("/etc/pmacct/pmacctd.conf", 'r') as file: pmacct = file.read()
 interface = re.findall(f"pcap_interface: (.*)\n",pmacct, re.MULTILINE)[0].rstrip()
@@ -23,15 +29,16 @@ for line in out.splitlines():
     proto, local = f[0], f[4]
     usedPorts.append(int(local.rsplit(":", 1)[1]))
 
-alreadyReported, whitelist, toReport = [], [], []
-with open(src) as f:
+alreadyReported, toReport = [], []
+with open(f"{src}/ports.json") as f:
     for line in f:
         line = line.strip()
         if not line: continue
         line = json.loads(line)
         #when we talk to someone aka we are the source, we whitelist the destination ip address, to avoid false bans
         if line['ip_src'] in source:
-            whitelist.append(line['ip_dst'])
+            #whitelist this ip for 5 minutes
+            whitelist[line['ip_dst']] = int(time.time()) + 300
             continue
         #if a service is using the port we wanna monitor, ignore it
         if line['port_dst'] in usedPorts: continue
@@ -47,10 +54,13 @@ with open(src) as f:
         toReport.append(line)
         alreadyReported.append(subnet)
 
+#save whitelist
+with open(f"{src}/whitelist.json", 'w') as f: json.dump(whitelist, f)
+#go through reports
 for report in toReport:
     try:
         #if we talked to the ip/source before, skip it
-        if report['ip_src'] in whitelist: continue
+        if report['ip_src'] in whitelist and whitelist[report['ip_src']] > int(time.time()): continue
         report['sourceType'] = 1
         print(report)
         req = urllib.request.Request(endpoint,data=json.dumps(report).encode(),
