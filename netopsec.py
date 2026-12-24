@@ -13,7 +13,7 @@ else:
     with open(f"{src}/whitelist.json") as handle: whitelist =  json.loads(handle.read())
 #load reports
 toReport = {}
-if not os.path.isfile(f"{src}/reports.json"):
+if os.path.isfile(f"{src}/reports.json"):
     with open(f"{src}/reports.json") as handle: toReport =  json.loads(handle.read())
 #pull interface
 with open("/etc/pmacct/pmacctd.conf", 'r') as file: pmacct = file.read()
