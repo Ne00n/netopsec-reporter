@@ -54,8 +54,6 @@ with open(f"{src}/ports.json") as f:
         toReport.append(line)
         alreadyReported.append(subnet)
 
-#save whitelist
-with open(f"{src}/whitelist.json", 'w') as f: json.dump(whitelist, f)
 #go through reports
 for report in toReport:
     try:
@@ -68,3 +66,9 @@ for report in toReport:
         urllib.request.urlopen(req, timeout=15).close()
     except (ValueError, urllib.error.URLError) as e:
         print(f"Failed to report {report!r}: {e}")
+
+#cleanup whitelist
+for src,expire in list(whitelist):
+    if int(time.time()) > expire: del whitelist[src]
+#save whitelist
+with open(f"{src}/whitelist.json", 'w') as f: json.dump(whitelist, f)
